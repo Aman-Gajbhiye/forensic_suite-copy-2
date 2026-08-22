@@ -1,0 +1,121 @@
+{
+    "case_id": "DEMO-001",
+    "investigator": "Test User",
+    "timestamp": "2026-08-22T07:52:28.709564+00:00",
+    "sys_info": {
+        "hostname": "amans-MacBook-Air.local",
+        "model": "MacBookAir10,1",
+        "chip": "Apple Silicon",
+        "macos_version": "26.5.2",
+        "serial_number": "C02KJATKQ6L4",
+        "mode": "live"
+    },
+    "volumes": [
+        {
+            "device_node": "disk0s1",
+            "volume_name": "Untitled",
+            "mount_point": "",
+            "filesystem": "",
+            "size_bytes": 524288000,
+            "is_internal": true,
+            "filevault_status": "not_encrypted",
+            "accessible": false,
+            "encryption_detail": "Not Encrypted"
+        },
+        {
+            "device_node": "disk0s2",
+            "volume_name": "Untitled",
+            "mount_point": "",
+            "filesystem": "",
+            "size_bytes": 245107195904,
+            "is_internal": true,
+            "filevault_status": "not_encrypted",
+            "accessible": false,
+            "encryption_detail": "Not Encrypted"
+        },
+        {
+            "device_node": "disk0s3",
+            "volume_name": "Untitled",
+            "mount_point": "",
+            "filesystem": "",
+            "size_bytes": 5368664064,
+            "is_internal": true,
+            "filevault_status": "not_encrypted",
+            "accessible": false,
+            "encryption_detail": "Not Encrypted"
+        },
+        {
+            "device_node": "disk4s1",
+            "volume_name": "Untitled",
+            "mount_point": "",
+            "filesystem": "",
+            "size_bytes": 833675264,
+            "is_internal": false,
+            "filevault_status": "not_encrypted",
+            "accessible": false,
+            "encryption_detail": "Not Encrypted"
+        }
+    ],
+    "acquisition": {
+        "source": "sample_evidence/",
+        "destination": "./output/DEMO-001/acquired_data",
+        "files_copied": 0,
+        "files_skipped": 2,
+        "bytes_copied": 0,
+        "started_at": "2026-08-22T07:52:28.705996+00:00",
+        "finished_at": "2026-08-22T07:52:28.709095+00:00",
+        "integrity": {
+            "status": "PASSED",
+            "matched": 2,
+            "mismatched": 0,
+            "missing": 0
+        },
+        "source_hashes": [
+            {
+                "relative_path": "Documents/notes.txt",
+                "size_bytes": 199,
+                "sha256": "5f493d9d3d320a8a10b4f4ac866022890773dcf9e9000146a8ae062f8b4f177f",
+                "md5": "049a009afda513ab2eae80aa28d20a7d"
+            },
+            {
+                "relative_path": "Photos/photo1.jpg",
+                "size_bytes": 1271,
+                "sha256": "6a4d17761244b56c5c54b029ba530494870b4a4930a8a9a7da99b606eda9a007",
+                "md5": "26bee97085e9373bca8489208398b32e"
+            }
+        ],
+        "dest_hashes": [
+            {
+                "relative_path": "Documents/notes.txt",
+                "size_bytes": 199,
+                "sha256": "5f493d9d3d320a8a10b4f4ac866022890773dcf9e9000146a8ae062f8b4f177f",
+                "md5": "049a009afda513ab2eae80aa28d20a7d"
+            },
+            {
+                "relative_path": "Photos/photo1.jpg",
+                "size_bytes": 1271,
+                "sha256": "6a4d17761244b56c5c54b029ba530494870b4a4930a8a9a7da99b606eda9a007",
+                "md5": "26bee97085e9373bca8489208398b32e"
+            }
+        ]
+    },
+    "e01_status": {
+        "status": "skipped",
+        "reason": "Not requested",
+        "output_file": null
+    },
+    "audit_log": [
+        "[2026-08-22T07:52:27Z] --- STARTING ACQUISITION PIPELINE ---",
+        "[2026-08-22T07:52:28Z] Starting logical acquisition from sample_evidence/ to ./output/DEMO-001/acquired_data",
+        "[2026-08-22T07:52:28Z] Hashing source evidence BEFORE copy...",
+        "[2026-08-22T07:52:28Z] Computed hashes for 2 source files",
+        "[2026-08-22T07:52:28Z] Initiating metadata-preserving copy...",
+        "[2026-08-22T07:52:28Z] Warning: Failed to copy sample_evidence/Documents/notes.txt: [Errno 13] Permission denied: './output/DEMO-001/acquired_data/Documents/notes.txt'",
+        "[2026-08-22T07:52:28Z] Warning: Failed to copy sample_evidence/Photos/photo1.jpg: [Errno 13] Permission denied: './output/DEMO-001/acquired_data/Photos/photo1.jpg'",
+        "[2026-08-22T07:52:28Z] Copied 0 files (0 bytes). Skipped 2 files.",
+        "[2026-08-22T07:52:28Z] Hashing destination evidence AFTER copy...",
+        "[2026-08-22T07:52:28Z] Computed hashes for 2 destination files",
+        "[2026-08-22T07:52:28Z] Comparing source and destination hashes...",
+        "[2026-08-22T07:52:28Z] Integrity Check: PASSED. All files copied and verified successfully."
+    ]
+}

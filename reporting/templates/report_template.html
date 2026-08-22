@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acquisition Report - {{ case_id }}</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; margin: 0; padding: 20px; color: #333; background-color: #f9f9f9; }
+        .container { max-width: 1000px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1, h2, h3 { color: #2c3e50; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; }
+        table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #f2f2f2; font-weight: 600; }
+        .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 0.85em; font-weight: bold; color: white; }
+        .badge-green { background-color: #2ecc71; }
+        .badge-yellow { background-color: #f1c40f; color: #333; }
+        .badge-red { background-color: #e74c3c; }
+        .badge-blue { background-color: #3498db; }
+        .summary-box { background: #f8f9fa; border-left: 4px solid #3498db; padding: 15px; margin: 20px 0; }
+        pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 5px; overflow-x: auto; font-family: monospace; font-size: 0.9em; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Forensic Acquisition Report</h1>
+        
+        <div class="summary-box">
+            <p><strong>Case ID:</strong> {{ case_id }}</p>
+            <p><strong>Investigator:</strong> {{ investigator }}</p>
+            <p><strong>Generated At:</strong> {{ timestamp }}</p>
+            <p><strong>E01 Wrapped:</strong> {% if e01_status.status == 'success' %} Yes ({{ e01_status.output_file }}) {% else %} No ({{ e01_status.reason }}) {% endif %}</p>
+        </div>
+
+        <h2>System Information</h2>
+        <table>
+            <tr><th>Hostname</th><td>{{ sys_info.hostname }}</td></tr>
+            <tr><th>Model</th><td>{{ sys_info.model }}</td></tr>
+            <tr><th>Chip</th><td>{{ sys_info.chip }}</td></tr>
+            <tr><th>macOS Version</th><td>{{ sys_info.macos_version }}</td></tr>
+            <tr><th>Serial Number</th><td>{{ sys_info.serial_number }}</td></tr>
+        </table>
+
+        <h2>Detected Volumes</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Volume Name</th>
+                    <th>Filesystem</th>
+                    <th>Size (Bytes)</th>
+                    <th>Mount Point</th>
+                    <th>Encryption Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for vol in volumes %}
+                <tr>
+                    <td>{{ vol.volume_name }} ({{ vol.device_node }})</td>
+                    <td>{{ vol.filesystem }}</td>
+                    <td>{{ vol.size_bytes }}</td>
+                    <td>{{ vol.mount_point or 'Not Mounted' }}</td>
+                    <td>
+                        {% if vol.filevault_status == 'unlocked' or vol.filevault_status == 'not_encrypted' %}
+                            <span class="badge badge-green">{{ vol.encryption_detail }}</span>
+                        {% elif vol.filevault_status == 'locked' %}
+                            <span class="badge badge-yellow">{{ vol.encryption_detail }}</span>
+                        {% else %}
+                            <span class="badge badge-red">{{ vol.encryption_detail }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <h2>Acquisition Summary</h2>
+        <div class="summary-box">
+            <p><strong>Source:</strong> {{ acquisition.source }}</p>
+            <p><strong>Destination:</strong> {{ acquisition.destination }}</p>
+            <p><strong>Files Copied:</strong> {{ acquisition.files_copied }}</p>
+            <p><strong>Bytes Copied:</strong> {{ acquisition.bytes_copied }}</p>
+            <p><strong>Integrity Status:</strong> 
+                {% if acquisition.integrity.status == 'PASSED' %}
+                    <span class="badge badge-green">PASSED</span>
+                {% else %}
+                    <span class="badge badge-red">FAILED</span>
+                {% endif %}
+            </p>
+        </div>
+
+        <h2>Hash Manifest</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>File Path</th>
+                    <th>Size (Bytes)</th>
+                    <th>SHA256</th>
+                    <th>MD5</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fh in acquisition.dest_hashes %}
+                <tr>
+                    <td>{{ fh.relative_path }}</td>
+                    <td>{{ fh.size_bytes }}</td>
+                    <td><code style="font-size:0.8em">{{ fh.sha256 }}</code></td>
+                    <td><code style="font-size:0.8em">{{ fh.md5 }}</code></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <h2>Audit Log (Chain of Custody)</h2>
+        <pre>{% for line in audit_log %}{{ line }}
+{% endfor %}</pre>
+    </div>
+</body>
+</html>
