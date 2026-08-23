@@ -41,11 +41,8 @@ class DiskDetector:
                 self.mode = "mock"
 
     def _is_tool_installed(self, name: str) -> bool:
-        try:
-            subprocess.run(["which", name], capture_output=True, check=True)
-            return True
-        except subprocess.CalledProcessError:
-            return False
+        import shutil
+        return shutil.which(name) is not None
 
     def get_system_info(self) -> SystemInfo:
         if self.mode == "mock":
