@@ -23,11 +23,15 @@ This suite provides:
 forensic_suite/
 ├── app.py                          # Streamlit GUI application (interactive demo)
 ├── main.py                         # Unified CLI entry point
+├── packages.txt                    # System package dependencies (ewf-tools for E01)
+├── requirements.txt                # Python dependencies (streamlit, jinja2)
 ├── create_locked_demo.sh           # Generator for encrypted demo container
 ├── sample_evidence_encrypted.zip   # Password-protected evidence container
 ├── sample_evidence/                # Sample unencrypted evidence directory
-├── requirements.txt                # Python dependencies
-├── .gitignore                      # Git exclusion rules
+├── .gitignore                      # Git exclusion rules (secrets, output, pycache)
+├── .streamlit/
+│   ├── config.toml                 # Dark terminal green UI styling tokens
+│   └── secrets.toml                # Local demo credentials (gitignored)
 ├── detection/
 │   └── disk_detector.py            # Volume enumeration & APFS/FileVault inspector
 ├── acquisition/
@@ -53,17 +57,60 @@ forensic_suite/
    pip install -r requirements.txt
    ```
 
-2. **Generate Demo Evidence:**
+2. **Configure Secrets for Local Run:**
+   Create `.streamlit/secrets.toml` (this file is gitignored):
+   ```toml
+   [demo_credentials]
+   admin = "forensic2026"
+   investigator = "chainofcustody"
+   lead = "apple2026"
+   ```
+
+3. **Generate Demo Evidence:**
    Run the setup script to create the encrypted demo archive `sample_evidence_encrypted.zip` (Password: `DemoPass123!`):
    ```bash
    bash create_locked_demo.sh
    ```
    *(Use `bash create_locked_demo.sh --reset` to force recreate fresh test files).*
 
-3. *(Optional) Install `libewf` for E01 wrapping:*
+4. *(Optional) Install `libewf` for E01 wrapping locally:*
    ```bash
    brew install libewf
    ```
+
+---
+
+## Streamlit Community Cloud Deployment Guide
+
+To deploy this application to **Streamlit Community Cloud** (free tier):
+
+### Step 1: Push Repository to GitHub
+Ensure the codebase is pushed to your GitHub repository on branch `main` (clean of test artifacts, with `.streamlit/secrets.toml` gitignored).
+
+### Step 2: Create App on Streamlit Cloud
+1. Navigate to **[https://share.streamlit.io](https://share.streamlit.io)** and sign in with GitHub.
+2. Click **New app**.
+3. Select your repository, set branch to `main`, and set **Main file path** to `app.py`.
+
+### Step 3: Configure Cloud Secrets
+In the Streamlit Cloud app deployment dashboard (or via **Settings → Secrets** from the app menu):
+Paste the following TOML configuration into the secrets editor and click **Save**:
+
+```toml
+[demo_credentials]
+admin = "forensic2026"
+investigator = "chainofcustody"
+lead = "apple2026"
+```
+
+### Step 4: System Dependencies (E01 Support)
+The repository includes `packages.txt` specifying `ewf-tools`. Streamlit Cloud automatically installs `ewf-tools` via `apt-get` during container build, enabling true `.E01` container creation in the cloud. If package installation is bypassed on any cloud tier, E01 wrapping gracefully degrades to a skipped status without crashing.
+
+### Step 5: Hosted Mock Mode
+Because Streamlit Community Cloud runs on a Linux host without macOS disk-management tools (`diskutil`, `fdesetup`), the suite automatically runs in **Mock Mode** on the cloud:
+- Hardware, APFS volumes, and FileVault states are simulated with full fidelity.
+- All acquisition pipelines, multi-algorithm hashing (SHA-256 + MD5), encrypted container decryption, and chain-of-custody reports execute live.
+- To run live hardware detection against real Apple Silicon disks, clone the repository and run locally on a Mac.
 
 ---
 
@@ -79,7 +126,7 @@ streamlit run app.py
 > **Terminal / Hacker-Green Visual Theme**: The UI is styled in a high-contrast dark green terminal monospace aesthetic inspired by forensic analyst consoles.
 
 #### ⚡ Authentication Gate & Demo Credentials
-The Streamlit application features an access gate to simulate investigator authentication for hackathon demonstrations (demo-only credentials):
+The Streamlit application features an access gate to simulate investigator authentication for hackathon demonstrations:
 
 | Investigator / Role | Identifier | Password / Code |
 | :--- | :--- | :--- |
@@ -172,3 +219,4 @@ Every generated HTML report (`acquisition_report.html`) and JSON document includ
 
 ### 3. Graceful Fallback (Zero Hard Crashes)
 Unreadable paths or locked volumes automatically trigger forensic metadata acquisition per NIST guidelines (`METADATA_ONLY_ACQUISITION.json`) rather than ungracefully exiting or corrupting evidence.
+

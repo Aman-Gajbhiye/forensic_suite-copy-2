@@ -1,7 +1,3 @@
-"""
-macOS Forensic Acquisition Suite — Streamlit UI (Hacker Terminal Edition)
-"""
-
 import streamlit as st
 import os
 import time
@@ -10,6 +6,7 @@ import zipfile
 import shutil
 import datetime
 import sys
+import uuid
 import streamlit.components.v1 as components
 from dataclasses import asdict
 
@@ -19,14 +16,16 @@ from acquisition.e01_wrapper import wrap_in_e01
 from reporting.report_generator import generate_report
 from utils.logger import AuditLogger
 
-# ─── DEMO CREDENTIALS ───────────────────────────────────────────────────────
-# DEMO-ONLY credentials - not real security, for hackathon demo access gating.
-# In a production tool this would integrate with proper auth (SSO, etc).
-DEMO_CREDENTIALS = {
-    "admin": "forensic2026",
-    "investigator": "chainofcustody",
-    "lead": "apple2026",
-}
+# ─── DEMO CREDENTIALS (FROM ST.SECRETS) ─────────────────────────────────────────
+# Read from st.secrets to keep credentials out of version control for cloud deployment.
+demo_creds = {}
+secrets_configured = False
+try:
+    if "demo_credentials" in st.secrets:
+        demo_creds = dict(st.secrets["demo_credentials"])
+        secrets_configured = bool(demo_creds)
+except Exception:
+    secrets_configured = False
 
 # ─── Page config ────────────────────────────────────────────────────────────
 st.set_page_config(
@@ -294,7 +293,36 @@ def render_encryption_explainer():
 </div>""", unsafe_allow_html=True)
 
 
+# ─── HELPER FOR CLOUD DISK MANAGEMENT ────────────────────────────────────────
+def cleanup_old_cases(output_dir: str, max_cases: int = 20, logger=None):
+    """Removes the oldest case directories if total exceeds max_cases to avoid filling shared cloud disk."""
+    try:
+        if not os.path.exists(output_dir):
+            return
+        entries = [
+            os.path.join(output_dir, d) for d in os.listdir(output_dir)
+            if os.path.isdir(os.path.join(output_dir, d)) and not d.startswith(".")
+        ]
+        if len(entries) >= max_cases:
+            entries.sort(key=lambda p: os.path.getmtime(p))
+            num_to_delete = len(entries) - max_cases + 1
+            for p in entries[:num_to_delete]:
+                try:
+                    shutil.rmtree(p, ignore_errors=True)
+                    msg = f"Auto-cleanup: Removed stale case directory '{os.path.basename(p)}' (exceeded retention threshold: {max_cases})"
+                    if logger:
+                        logger.log(msg)
+                    else:
+                        print(msg)
+                except Exception:
+                    pass
+    except Exception:
+        pass
+
+
 # ─── SESSION STATE INITIALIZATION ───────────────────────────────────────────
+if "session_id" not in st.session_state:
+    st.session_state.session_id = str(uuid.uuid4())[:8]
 if "authenticated" not in st.session_state:
     st.session_state.authenticated = False
 if "authenticated_investigator" not in st.session_state:
@@ -306,13 +334,33 @@ if "access_log" not in st.session_state:
 # ══════════════════════════════════════════════════════════════════════════════
 # AUTHENTICATION GATE (DEMO ONLY)
 # ══════════════════════════════════════════════════════════════════════════════
-if not st.session_state.authenticated:
+if not st.session_state.get("authenticated", False):
     col1, col_center, col2 = st.columns([1, 2.2, 1])
     with col_center:
         st.markdown("""<div class="login-card">
 <div class="login-title">>_ FORENSIQ // TERMINAL ACCESS</div>
 <div class="login-sub">Apple Silicon Forensic Suite · Chain of Custody Gateway</div>
 </div>""", unsafe_allow_html=True)
+
+        if not secrets_configured or not demo_creds:
+            st.markdown("""<div class="alert-box alert-amber" style="margin-top:16px;">
+<div class="alert-icon">⚠️</div>
+<div>
+<div class="alert-title">SECRETS NOT CONFIGURED</div>
+<div class="alert-body">
+Demo credentials are not configured in <code>st.secrets</code>.<br><br>
+• <strong>Local environment:</strong> Create <code>.streamlit/secrets.toml</code> with:<br>
+<pre style="color:var(--neon-green); background:rgba(0,0,0,0.5); padding:8px; border-radius:4px; margin-top:6px; font-size:0.75rem;">
+[demo_credentials]
+admin = "forensic2026"
+investigator = "chainofcustody"
+lead = "apple2026"
+</pre>
+• <strong>Streamlit Cloud:</strong> Go to <strong>App Settings → Secrets</strong> and paste the same TOML block.
+</div>
+</div>
+</div>""", unsafe_allow_html=True)
+            st.stop()
 
         with st.form("login_form", clear_on_submit=False):
             investigator_input = st.text_input(
@@ -333,7 +381,7 @@ if not st.session_state.authenticated:
             if login_btn:
                 clean_name = investigator_input.strip()
                 lookup_key = clean_name.lower()
-                if lookup_key in DEMO_CREDENTIALS and DEMO_CREDENTIALS[lookup_key] == code_input:
+                if lookup_key in demo_creds and str(demo_creds[lookup_key]) == code_input:
                     st.session_state.authenticated = True
                     st.session_state.authenticated_investigator = clean_name
                     utc_tz = datetime.timezone.utc
@@ -349,12 +397,11 @@ if not st.session_state.authenticated:
 </div>
 </div>""", unsafe_allow_html=True)
 
-        st.markdown("""<div class="enc-explainer" style="margin-top:16px;">
+        creds_items = "<br>".join([f"• Identifier: <code>{k}</code> | Code: <code>{v}</code>" for k, v in demo_creds.items()])
+        st.markdown(f"""<div class="enc-explainer" style="margin-top:16px;">
 <div style="font-size:0.75rem; color:var(--text-muted);">
 <strong>⚡ DEMO CREDENTIALS:</strong><br>
-• Identifier: <code>admin</code> | Code: <code>forensic2026</code><br>
-• Identifier: <code>investigator</code> | Code: <code>chainofcustody</code><br>
-• Identifier: <code>lead</code> | Code: <code>apple2026</code>
+{creds_items}
 </div>
 </div>""", unsafe_allow_html=True)
 
@@ -430,6 +477,17 @@ with st.sidebar:
         with st.expander("Session Audit Trail"):
             for log_entry in st.session_state.access_log:
                 st.caption(log_entry)
+
+
+# ─── Mock Mode Notice Banner (Cloud / Linux Environment) ────────────────────
+if mock_mode:
+    st.markdown("""<div class="alert-box alert-blue" style="margin-bottom:18px;">
+<div class="alert-icon">ℹ️</div>
+<div>
+<div class="alert-title">Hosted Environment Notice — Simulated / Mock Mode Active</div>
+<div class="alert-body">This hosted demo runs in simulated/mock mode because cloud servers don't have macOS disk-encryption tools. Clone the repo and run locally on a Mac for live hardware detection — see README.</div>
+</div>
+</div>""", unsafe_allow_html=True)
 
 
 # ─── Tabs ─────────────────────────────────────────────────────────────────────
@@ -641,10 +699,14 @@ with tab_acquire:
 </div>
 </div>""", unsafe_allow_html=True)
         else:
-            case_dir = os.path.join(dest_path, case_id)
+            session_suffix = st.session_state.get("session_id", "demo")
+            case_folder = f"{case_id}_{session_suffix}"
+            case_dir = os.path.join(dest_path, case_folder)
+            cleanup_old_cases(dest_path, max_cases=20, logger=None)
             os.makedirs(case_dir, exist_ok=True)
             log_path = os.path.join(case_dir, "audit_log.txt")
             logger   = AuditLogger(filepath=log_path)
+            cleanup_old_cases(dest_path, max_cases=20, logger=logger)
             log_box  = st.empty()
             prog     = st.progress(0, text="Initializing acquisition...")
 
