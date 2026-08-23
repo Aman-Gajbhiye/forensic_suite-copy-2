@@ -3,115 +3,713 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Acquisition Report - {{ case_id }}</title>
+    <title>Forensic Acquisition Report — {{ case_id }}</title>
     <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; margin: 0; padding: 20px; color: #333; background-color: #f9f9f9; }
-        .container { max-width: 1000px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-        h1, h2, h3 { color: #2c3e50; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; }
-        table { width: 100%; border-collapse: collapse; margin: 20px 0; }
-        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
-        th { background-color: #f2f2f2; font-weight: 600; }
-        .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 0.85em; font-weight: bold; color: white; }
-        .badge-green { background-color: #2ecc71; }
-        .badge-yellow { background-color: #f1c40f; color: #333; }
-        .badge-red { background-color: #e74c3c; }
-        .badge-blue { background-color: #3498db; }
-        .summary-box { background: #f8f9fa; border-left: 4px solid #3498db; padding: 15px; margin: 20px 0; }
-        pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 5px; overflow-x: auto; font-family: monospace; font-size: 0.9em; }
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+        :root {
+            --bg:       #0d1117;
+            --surface:  #161b22;
+            --surface2: #21262d;
+            --border:   #30363d;
+            --text:     #e6edf3;
+            --muted:    #8b949e;
+            --green:    #3fb950;
+            --yellow:   #d29922;
+            --red:      #f85149;
+            --blue:     #58a6ff;
+            --purple:   #bc8cff;
+            --orange:   #ffa657;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        .page-header {
+            background: linear-gradient(135deg, #0d1117 0%, #161b22 50%, #1a1f2e 100%);
+            border-bottom: 1px solid var(--border);
+            padding: 32px 40px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        .page-header .icon { font-size: 2.5rem; }
+        .page-header h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--text);
+        }
+        .page-header .subtitle {
+            color: var(--muted);
+            font-size: 0.85rem;
+            margin-top: 2px;
+        }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 32px 40px; }
+
+        /* ── Cards ── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        .card h2 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--blue);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ── Summary boxes ── */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .summary-item {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+        }
+        .summary-item .label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+        .summary-item .value { font-size: 1rem; font-weight: 600; color: var(--text); word-break: break-all; }
+
+        /* ── Badges ── */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+        }
+        .badge-green  { background: rgba(63,185,80,.15);  color: var(--green);  border: 1px solid rgba(63,185,80,.3); }
+        .badge-yellow { background: rgba(210,153,34,.15); color: var(--yellow); border: 1px solid rgba(210,153,34,.3); }
+        .badge-red    { background: rgba(248,81,73,.15);  color: var(--red);    border: 1px solid rgba(248,81,73,.3); }
+        .badge-blue   { background: rgba(88,166,255,.15); color: var(--blue);   border: 1px solid rgba(88,166,255,.3); }
+        .badge-purple { background: rgba(188,140,255,.15);color: var(--purple); border: 1px solid rgba(188,140,255,.3); }
+        .badge-orange { background: rgba(255,166,87,.15); color: var(--orange); border: 1px solid rgba(255,166,87,.3); }
+
+        /* ── Tables ── */
+        .table-wrap { overflow-x: auto; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        th {
+            background: var(--surface2);
+            color: var(--muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.72rem;
+            letter-spacing: 0.06em;
+            padding: 10px 14px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+        td {
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text);
+            vertical-align: top;
+        }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: rgba(255,255,255,.02); }
+        code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78em;
+            word-break: break-all;
+            color: var(--purple);
+        }
+
+        /* ── Integrity banner ── */
+        .integrity-banner {
+            border-radius: 8px;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+        .integrity-banner.pass { background: rgba(63,185,80,.1); border: 1px solid rgba(63,185,80,.3); color: var(--green); }
+        .integrity-banner.fail { background: rgba(248,81,73,.1); border: 1px solid rgba(248,81,73,.3); color: var(--red); }
+        .integrity-banner.info { background: rgba(56,139,253,.1); border: 1px solid rgba(56,139,253,.3); color: var(--blue); }
+        .integrity-banner.na   { background: rgba(210,153,34,.1);border: 1px solid rgba(210,153,34,.3);color: var(--yellow); }
+        .integrity-banner .icon { font-size: 1.4rem; }
+
+        /* ── Source Volume Match Box ── */
+        .match-box {
+            border-radius: 8px;
+            padding: 16px 20px;
+            font-size: 0.88rem;
+        }
+        .match-box.matched {
+            background: rgba(63,185,80,.08);
+            border: 1px solid rgba(63,185,80,.3);
+        }
+        .match-box.unmatched {
+            background: rgba(210,153,34,.08);
+            border: 1px solid rgba(210,153,34,.3);
+        }
+        .match-box .match-title {
+            font-weight: 600;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .match-box.matched .match-title { color: var(--green); }
+        .match-box.unmatched .match-title { color: var(--yellow); }
+        .match-box .match-desc { color: var(--muted); font-size: 0.84rem; line-height: 1.5; }
+        .match-details {
+            margin-top: 12px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+        }
+        .match-detail-item {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 8px 12px;
+        }
+        .match-detail-item .lbl { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+        .match-detail-item .val { font-size: 0.85rem; font-weight: 600; color: var(--text); margin-top: 2px; }
+
+        /* ── Audit log ── */
+        .audit-log {
+            background: #010409;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            max-height: 500px;
+            overflow-y: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            line-height: 1.8;
+            color: #9be9a8;
+        }
+        .audit-log .ts { color: var(--muted); }
+        .audit-log .err { color: var(--red); }
+        .audit-log .warn { color: var(--yellow); }
+        .audit-log .ok { color: var(--green); }
+
+        /* ── Divider ── */
+        .section-divider { border: none; border-top: 1px solid var(--border); margin: 32px 0; }
+
+        /* ── Hash comparison pill ── */
+        .hash-match { color: var(--green); }
+        .hash-miss  { color: var(--red); }
+
+        /* ── Timeline ── */
+        .timeline { display: flex; gap: 0; }
+        .timeline-item { flex: 1; position: relative; }
+        .timeline-item:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            top: 12px; right: 0;
+            width: calc(100% - 24px);
+            height: 2px;
+            background: var(--border);
+            left: 24px;
+        }
+        .timeline-dot {
+            width: 24px; height: 24px;
+            border-radius: 50%;
+            background: var(--green);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.7rem;
+            margin-bottom: 6px;
+            position: relative;
+            z-index: 1;
+        }
+        .timeline-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+        .timeline-value { font-size: 0.78rem; color: var(--text); font-family: 'JetBrains Mono', monospace; margin-top: 2px; }
+
+        /* ── Encryption explainer ── */
+        .crypto-explainer {
+            background: linear-gradient(135deg, rgba(88,166,255,.06) 0%, rgba(188,140,255,.06) 100%);
+            border: 1px solid rgba(88,166,255,.2);
+            border-radius: 10px;
+            padding: 20px 24px;
+            margin-top: 16px;
+        }
+        .crypto-explainer h3 { color: var(--blue); font-size: 0.85rem; margin-bottom: 10px; }
+        .crypto-explainer p { color: var(--muted); font-size: 0.82rem; margin-bottom: 6px; }
+        .crypto-explainer ul { color: var(--muted); font-size: 0.82rem; padding-left: 18px; }
+        .crypto-explainer li { margin-bottom: 4px; }
+
+        .footer {
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            padding: 20px 40px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.78rem;
+            margin-top: 40px;
+        }
     </style>
 </head>
 <body>
-    <div class="container">
-        <h1>Forensic Acquisition Report</h1>
-        
-        <div class="summary-box">
-            <p><strong>Case ID:</strong> {{ case_id }}</p>
-            <p><strong>Investigator:</strong> {{ investigator }}</p>
-            <p><strong>Generated At:</strong> {{ timestamp }}</p>
-            <p><strong>E01 Wrapped:</strong> {% if e01_status.status == 'success' %} Yes ({{ e01_status.output_file }}) {% else %} No ({{ e01_status.reason }}) {% endif %}</p>
+
+<div class="page-header">
+    <div class="icon">🔍</div>
+    <div>
+        <h1>Digital Forensic Acquisition Report</h1>
+        <div class="subtitle">Apple Silicon &amp; FileVault Forensic Suite · Chain of Custody Document</div>
+    </div>
+</div>
+
+<div class="container">
+
+    <!-- ── Case Summary ── -->
+    <div class="summary-grid">
+        <div class="summary-item">
+            <div class="label">Case ID</div>
+            <div class="value">{{ case_id }}</div>
+        </div>
+        <div class="summary-item">
+            <div class="label">Investigator</div>
+            <div class="value">{{ investigator }}</div>
+        </div>
+        <div class="summary-item">
+            <div class="label">Report Generated</div>
+            <div class="value" style="font-size:0.82rem; font-family:'JetBrains Mono',monospace;">{{ timestamp }}</div>
+        </div>
+        <div class="summary-item">
+            <div class="label">E01 Container</div>
+            <div class="value">
+                {% if e01_status.status == 'success' %}
+                    <span class="badge badge-green">✓ Wrapped</span>
+                {% elif e01_status.status == 'skipped' %}
+                    <span class="badge badge-yellow">Skipped</span>
+                {% else %}
+                    <span class="badge badge-red">Failed</span>
+                {% endif %}
+            </div>
+        </div>
+        <div class="summary-item">
+            <div class="label">Acquisition Mode</div>
+            <div class="value">
+                {% if acquisition.mode == 'full_logical' %}
+                    <span class="badge badge-green">Full Logical</span>
+                {% else %}
+                    <span class="badge badge-orange">Metadata Only</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Integrity Banner ── -->
+    {% if acquisition.integrity.status == 'PASSED' %}
+    <div class="integrity-banner pass">
+        <div class="icon">✅</div>
+        <div>Integrity Check: PASSED — All {{ acquisition.integrity.matched }} file(s) verified. SHA256 + MD5 match between source and acquired copy.</div>
+    </div>
+    {% elif acquisition.integrity.status == 'FAILED' %}
+    <div class="integrity-banner fail">
+        <div class="icon">❌</div>
+        <div>Integrity Check: FAILED — {{ acquisition.integrity.mismatched }} mismatched, {{ acquisition.integrity.missing }} missing, {{ acquisition.integrity.extra }} extra.</div>
+    </div>
+    {% elif 'NO_FILES' in acquisition.integrity.status %}
+    <div class="integrity-banner info">
+        <div class="icon">ℹ️</div>
+        <div>Integrity Check: {{ acquisition.integrity.status }} — Source contained zero files to acquire. No hash mismatch detected.</div>
+    </div>
+    {% else %}
+    <div class="integrity-banner na">
+        <div class="icon">⚠️</div>
+        <div>Integrity Check: {{ acquisition.integrity.status }}</div>
+    </div>
+    {% endif %}
+
+    <!-- ── System Information ── -->
+    <div class="card">
+        <h2>🖥 System Information</h2>
+        <div class="table-wrap">
+        <table>
+            <tr><th>Hostname</th><td>{{ sys_info.hostname }}</td><th>Model</th><td>{{ sys_info.model }}</td></tr>
+            <tr><th>Chip</th><td>{{ sys_info.chip }}</td><th>macOS Version</th><td>{{ sys_info.macos_version }}</td></tr>
+            <tr><th>Serial Number</th><td><code>{{ sys_info.serial_number }}</code></td><th>System FileVault</th><td>{{ sys_info.system_filevault_state }}</td></tr>
+            <tr><th>Detection Mode</th><td colspan="3">{{ sys_info.mode | upper }}</td></tr>
+        </table>
+        </div>
+    </div>
+
+    <!-- ── Detected Volumes ── -->
+    <div class="card">
+        <h2>💾 Detected Volumes</h2>
+
+        <!-- Encryption Explainer -->
+        <div class="crypto-explainer">
+            <h3>🔒 About Encryption Status on Apple Silicon</h3>
+            <p><strong>Why does "Encrypted" appear even without FileVault?</strong></p>
+            <ul>
+                <li><strong>Hardware AES-256:</strong> All Apple Silicon (M1/M2/M3) internal SSDs are <em>always</em> hardware-encrypted at the storage controller level. This is transparent and cannot be disabled — even a raw bit-for-bit copy yields unreadable ciphertext without the Secure Enclave key.</li>
+                <li><strong>FileVault 2 (XTS-AES-128):</strong> An <em>additional</em> software layer controlled by the user. When enabled, a volume key is derived from the user's login password. When the user is logged in, the key is loaded into the Secure Enclave → volume is <strong>Unlocked</strong>. When locked/powered off → volume key is discarded → volume is <strong>Locked</strong>.</li>
+                <li><strong>Locked means:</strong> File contents are unreadable without the FileVault recovery key or user password. Only volume-level metadata (size, filesystem type, device node) is accessible to investigators.</li>
+                <li><strong>Forensic implication:</strong> Industry tools (Cellebrite, Magnet AXIOM) use logical acquisition for unlocked volumes on Apple Silicon — raw imaging is not possible. This tool follows the same accepted approach per NIST SP 800-101 Rev.1.</li>
+            </ul>
         </div>
 
-        <h2>System Information</h2>
-        <table>
-            <tr><th>Hostname</th><td>{{ sys_info.hostname }}</td></tr>
-            <tr><th>Model</th><td>{{ sys_info.model }}</td></tr>
-            <tr><th>Chip</th><td>{{ sys_info.chip }}</td></tr>
-            <tr><th>macOS Version</th><td>{{ sys_info.macos_version }}</td></tr>
-            <tr><th>Serial Number</th><td>{{ sys_info.serial_number }}</td></tr>
-        </table>
-
-        <h2>Detected Volumes</h2>
+        <div class="table-wrap" style="margin-top:16px;">
         <table>
             <thead>
                 <tr>
                     <th>Volume Name</th>
+                    <th>Device Node</th>
+                    <th>APFS Role</th>
                     <th>Filesystem</th>
-                    <th>Size (Bytes)</th>
+                    <th>Size</th>
                     <th>Mount Point</th>
                     <th>Encryption Status</th>
+                    <th>Encryption Type</th>
+                    <th>Can Acquire</th>
                 </tr>
             </thead>
             <tbody>
                 {% for vol in volumes %}
                 <tr>
-                    <td>{{ vol.volume_name }} ({{ vol.device_node }})</td>
-                    <td>{{ vol.filesystem }}</td>
-                    <td>{{ vol.size_bytes }}</td>
-                    <td>{{ vol.mount_point or 'Not Mounted' }}</td>
+                    <td><strong>{{ vol.volume_name }}</strong></td>
+                    <td><code>{{ vol.device_node }}</code></td>
                     <td>
-                        {% if vol.filevault_status == 'unlocked' or vol.filevault_status == 'not_encrypted' %}
-                            <span class="badge badge-green">{{ vol.encryption_detail }}</span>
-                        {% elif vol.filevault_status == 'locked' %}
-                            <span class="badge badge-yellow">{{ vol.encryption_detail }}</span>
+                        {% if vol.apfs_role == 'Data' %}
+                            <span class="badge badge-blue">Data</span>
+                        {% elif vol.apfs_role == 'System' %}
+                            <span class="badge badge-purple">System</span>
+                        {% elif vol.apfs_role == 'Preboot' %}
+                            <span class="badge badge-yellow">Preboot</span>
+                        {% elif vol.apfs_role == 'Recovery' %}
+                            <span class="badge badge-orange">Recovery</span>
                         {% else %}
-                            <span class="badge badge-red">{{ vol.encryption_detail }}</span>
+                            <span style="color:var(--muted)">{{ vol.apfs_role }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ vol.filesystem }}</td>
+                    <td>{{ "%.2f GB" | format(vol.size_bytes / 1073741824) }}</td>
+                    <td><code>{{ vol.mount_point or '—' }}</code></td>
+                    <td>
+                        {% if vol.filevault_status == 'unlocked' %}
+                            <span class="badge badge-green">🔓 Unlocked</span>
+                        {% elif vol.filevault_status == 'locked' %}
+                            <span class="badge badge-red">🔒 Locked</span>
+                        {% elif vol.filevault_status == 'not_encrypted' %}
+                            <span class="badge badge-blue">🔑 Not Encrypted</span>
+                        {% else %}
+                            <span class="badge badge-yellow">❓ Unknown</span>
+                        {% endif %}
+                        <div style="font-size:0.72rem;color:var(--muted);margin-top:4px;">{{ vol.encryption_detail }}</div>
+                    </td>
+                    <td style="font-size:0.78rem;color:var(--muted);">{{ vol.encryption_type }}</td>
+                    <td>
+                        {% if vol.can_acquire %}
+                            <span class="badge badge-green">✓ Yes</span>
+                        {% else %}
+                            <span class="badge badge-red">✗ No</span>
                         {% endif %}
                     </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
+        </div>
+    </div>
 
-        <h2>Acquisition Summary</h2>
-        <div class="summary-box">
-            <p><strong>Source:</strong> {{ acquisition.source }}</p>
-            <p><strong>Destination:</strong> {{ acquisition.destination }}</p>
-            <p><strong>Files Copied:</strong> {{ acquisition.files_copied }}</p>
-            <p><strong>Bytes Copied:</strong> {{ acquisition.bytes_copied }}</p>
-            <p><strong>Integrity Status:</strong> 
-                {% if acquisition.integrity.status == 'PASSED' %}
-                    <span class="badge badge-green">PASSED</span>
-                {% else %}
-                    <span class="badge badge-red">FAILED</span>
+    <!-- ── Source Volume Match ── -->
+    <div class="card">
+        <h2>📍 Source Volume Match</h2>
+        {% if matched_volume %}
+        <div class="match-box matched">
+            <div class="match-title">
+                <span>✓</span> Matched Volume: {{ matched_volume.volume_name }} ({{ matched_volume.device_node }})
+            </div>
+            <div class="match-desc">
+                Source path <code>{{ acquisition.source }}</code> resolved to detected storage volume <strong>{{ matched_volume.volume_name }}</strong>.
+                {% if matched_volume.filevault_status == 'unlocked' %}
+                    FileVault encryption is active and unlocked (keys loaded in Secure Enclave). Logical acquisition executed.
+                {% elif matched_volume.filevault_status == 'locked' %}
+                    Volume is encrypted and locked (keys not in memory). Full logical acquisition gated; metadata-only evidence recorded.
+                {% elif matched_volume.filevault_status == 'not_encrypted' %}
+                    Volume is unencrypted / standard APFS container. Logical acquisition executed.
                 {% endif %}
-            </p>
+            </div>
+            <div class="match-details">
+                <div class="match-detail-item">
+                    <div class="lbl">Volume Name</div>
+                    <div class="val">{{ matched_volume.volume_name }}</div>
+                </div>
+                <div class="match-detail-item">
+                    <div class="lbl">Device Node</div>
+                    <div class="val"><code>{{ matched_volume.device_node }}</code></div>
+                </div>
+                <div class="match-detail-item">
+                    <div class="lbl">Mount Point</div>
+                    <div class="val"><code>{{ matched_volume.mount_point or 'N/A' }}</code></div>
+                </div>
+                <div class="match-detail-item">
+                    <div class="lbl">APFS Role</div>
+                    <div class="val">{{ matched_volume.apfs_role or 'None' }}</div>
+                </div>
+                <div class="match-detail-item">
+                    <div class="lbl">FileVault Status</div>
+                    <div class="val">
+                        {% if matched_volume.filevault_status == 'unlocked' %}
+                            <span class="badge badge-green">🔓 Unlocked</span>
+                        {% elif matched_volume.filevault_status == 'locked' %}
+                            <span class="badge badge-red">🔒 Locked</span>
+                        {% else %}
+                            <span class="badge badge-blue">🔑 {{ matched_volume.filevault_status }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="match-detail-item">
+                    <div class="lbl">Encryption Detail</div>
+                    <div class="val" style="font-size:0.78rem;">{{ matched_volume.encryption_detail }}</div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="match-box unmatched">
+            <div class="match-title">
+                <span>⚠️</span> Not matched to any detected volume — treated as standalone folder/container
+            </div>
+            <div class="match-desc">
+                Source path <code>{{ acquisition.source }}</code> does not correspond to an isolated detected volume mount point. Standard logical acquisition or container extraction was executed against the source target directly.
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ── Acquisition Timeline ── -->
+    <div class="card">
+        <h2>⏱ Acquisition Timeline &amp; Details</h2>
+        <div class="timeline">
+            <div class="timeline-item">
+                <div class="timeline-dot">▶</div>
+                <div class="timeline-label">Started At</div>
+                <div class="timeline-value">{{ acquisition.started_at }}</div>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-dot">⏹</div>
+                <div class="timeline-label">Finished At</div>
+                <div class="timeline-value">{{ acquisition.finished_at }}</div>
+            </div>
         </div>
 
-        <h2>Hash Manifest</h2>
+        <div style="margin-top:20px;">
+            <table>
+                <tr><th>Source Path</th><td><code>{{ acquisition.source }}</code></td></tr>
+                <tr><th>Destination Path</th><td><code>{{ acquisition.destination }}</code></td></tr>
+                <tr><th>Files Copied</th><td>{{ acquisition.files_copied }}</td></tr>
+                <tr><th>Files Skipped</th><td>{{ acquisition.files_skipped }}</td></tr>
+                <tr><th>Bytes Copied</th><td>{{ acquisition.bytes_copied }} bytes ({{ "%.4f MB" | format(acquisition.bytes_copied / 1048576) }})</td></tr>
+                {% if acquisition.note %}
+                <tr><th>Note</th><td style="color:var(--yellow);">{{ acquisition.note }}</td></tr>
+                {% endif %}
+            </table>
+        </div>
+    </div>
+
+    <!-- ── SOURCE Hash Table ── -->
+    {% if acquisition.source_hashes %}
+    <div class="card">
+        <h2>📋 Source Evidence Hash Manifest (Pre-Copy)</h2>
+        <p style="color:var(--muted);font-size:0.82rem;margin-bottom:14px;">
+            Hashes computed from the <strong>original source files</strong> BEFORE any copy was made.
+            These values establish the evidentiary baseline.
+        </p>
+        <div class="table-wrap">
         <table>
             <thead>
                 <tr>
                     <th>File Path</th>
                     <th>Size (Bytes)</th>
+                    <th>Original Modified (mtime)</th>
+                    <th>Original Created (ctime)</th>
                     <th>SHA256</th>
                     <th>MD5</th>
                 </tr>
             </thead>
             <tbody>
-                {% for fh in acquisition.dest_hashes %}
+                {% for fh in acquisition.source_hashes %}
                 <tr>
                     <td>{{ fh.relative_path }}</td>
                     <td>{{ fh.size_bytes }}</td>
-                    <td><code style="font-size:0.8em">{{ fh.sha256 }}</code></td>
-                    <td><code style="font-size:0.8em">{{ fh.md5 }}</code></td>
+                    <td><code>{{ fh.original_mtime }}</code></td>
+                    <td><code>{{ fh.original_ctime }}</code></td>
+                    <td><code>{{ fh.sha256 }}</code></td>
+                    <td><code>{{ fh.md5 }}</code></td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
-
-        <h2>Audit Log (Chain of Custody)</h2>
-        <pre>{% for line in audit_log %}{{ line }}
-{% endfor %}</pre>
+        </div>
     </div>
+    {% endif %}
+
+    <!-- ── DESTINATION Hash Table ── -->
+    {% if acquisition.dest_hashes %}
+    <div class="card">
+        <h2>📋 Acquired Copy Hash Manifest (Post-Copy)</h2>
+        <p style="color:var(--muted);font-size:0.82rem;margin-bottom:14px;">
+            Hashes computed from the <strong>acquired copy</strong> AFTER copying.
+            The "Copied At" timestamp records the exact moment each file was written to the destination.
+            SHA256 must match the source manifest above to prove integrity.
+        </p>
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>File Path</th>
+                    <th>Size (Bytes)</th>
+                    <th>Copied At</th>
+                    <th>SHA256</th>
+                    <th>MD5</th>
+                    <th>Integrity</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% set src_dict = {} %}
+                {% for fh in acquisition.source_hashes %}
+                    {% if src_dict.update({fh.relative_path: fh}) %}{% endif %}
+                {% endfor %}
+
+                {% for fh in acquisition.dest_hashes %}
+                {% set src = src_dict.get(fh.relative_path) %}
+                <tr>
+                    <td>{{ fh.relative_path }}</td>
+                    <td>{{ fh.size_bytes }}</td>
+                    <td><code>{{ fh.copy_time or 'N/A' }}</code></td>
+                    <td><code>{{ fh.sha256 }}</code></td>
+                    <td><code>{{ fh.md5 }}</code></td>
+                    <td>
+                        {% if src and src.sha256 == fh.sha256 and src.md5 == fh.md5 %}
+                            <span class="badge badge-green hash-match">✓ Match</span>
+                        {% elif src %}
+                            <span class="badge badge-red hash-miss">✗ Mismatch</span>
+                        {% else %}
+                            <span class="badge badge-yellow">? No Src</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ── Apple Architecture & Metadata Context ── -->
+    {% if acquisition.triage_info or acquisition.quarantine_records %}
+    <div class="card">
+        <h2>🛡️ Apple Architecture &amp; Metadata Context</h2>
+        {% if acquisition.triage_info %}
+        <div class="table-wrap">
+        <table>
+            <tr>
+                <th>Parsed LocalHostName</th><td><code>{{ acquisition.triage_info.LocalHostName }}</code></td>
+                <th>Computer Name</th><td>{{ acquisition.triage_info.ComputerName }}</td>
+            </tr>
+            <tr>
+                <th>Preferences Source</th><td><code>{{ acquisition.triage_info.plist_path }}</code></td>
+                <th>Extraction Routing</th><td><code>{{ acquisition.triage_info.user_data_path }}</code> (Confirmed Active)</td>
+            </tr>
+        </table>
+        </div>
+        {% endif %}
+
+        {% if acquisition.quarantine_records %}
+        <h3 style="margin-top:16px; font-size:0.92rem; color:var(--text);">Apple Quarantine Extended Attributes (<code>com.apple.quarantine</code>)</h3>
+        <div class="table-wrap" style="margin-top:8px;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Target File</th>
+                    <th>Quarantine Attribute Payload</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fpath, qval in acquisition.quarantine_records.items() %}
+                <tr>
+                    <td><code>{{ fpath }}</code></td>
+                    <td><code>{{ qval }}</code></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- ── Metadata Only Evidence ── -->
+    {% if acquisition.mode == 'metadata_only' %}
+    <div class="card">
+        <h2>⚠️ Encrypted Volume — Metadata Capture Record</h2>
+        <p style="color:var(--yellow); font-size:0.85rem;">
+            The source volume was encrypted and locked. File contents could not be logically acquired.
+            Volume-level metadata has been preserved as forensic evidence.
+        </p>
+        <div class="crypto-explainer" style="margin-top:16px;">
+            <h3>What this means forensically:</h3>
+            <ul>
+                <li>The volume encryption key is <strong>not loaded in memory</strong> — this typically occurs when the Mac is powered off, in FileVault pre-boot, or no user session is active.</li>
+                <li>The <code>METADATA_ONLY_ACQUISITION.json</code> file in the output directory contains all available volume metadata.</li>
+                <li>This evidence package is forensically valid per NIST SP 800-101 Rev.1 — it documents the existence of the encrypted volume and its properties.</li>
+                <li>To fully acquire: obtain the FileVault Recovery Key from the user's iCloud account (MDM-managed) or Apple ID, then boot to macOS and re-run acquisition.</li>
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ── Audit Log ── -->
+    <div class="card">
+        <h2>📜 Audit Log — Chain of Custody</h2>
+        <div class="audit-log">
+            {% for line in audit_log %}
+                {% if 'ERROR' in line or 'FAILED' in line %}
+                    <div class="err">{{ line }}</div>
+                {% elif 'WARNING' in line or 'Warning' in line %}
+                    <div class="warn">{{ line }}</div>
+                {% elif 'PASSED' in line or 'SUCCESS' in line or 'completed' in line.lower() %}
+                    <div class="ok">{{ line }}</div>
+                {% else %}
+                    <div>{{ line }}</div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+
+</div>
+
+<div class="footer">
+    Digital Forensic Acquisition Suite · Apple Silicon &amp; FileVault Edition ·
+    Generated {{ timestamp }} · All timestamps UTC
+</div>
+
 </body>
 </html>

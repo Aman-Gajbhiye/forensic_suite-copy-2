@@ -13,7 +13,8 @@ class AuditLogger:
         self.logs: List[str] = []
 
     def log(self, message: str):
-        timestamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        utc_tz = datetime.timezone.utc
+        timestamp = datetime.datetime.now(utc_tz).strftime("%Y-%m-%d %H:%M:%S.%f")[:-3] + " UTC"
         log_entry = f"[{timestamp}] {message}"
         
         # Keep in memory

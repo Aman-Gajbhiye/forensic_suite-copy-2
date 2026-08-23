@@ -51,8 +51,8 @@ def wrap_in_e01(source_folder: str, dest_folder: str, basename: str, logger) -> 
         try:
             os.remove(temp_tar_path)
             logger.log("Removed intermediate tarball.")
-        except OSError:
-            pass
+        except OSError as e:
+            logger.log(f"Warning: Failed to remove intermediate tarball at {temp_tar_path}: {e}")
             
         if result.returncode == 0:
             logger.log("E01 wrapping completed successfully.")

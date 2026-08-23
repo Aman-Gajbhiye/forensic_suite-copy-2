@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+output/*
+!output/.gitkeep
+.DS_Store
+venv/
+.env
+.streamlit/secrets.toml
+scratch/
