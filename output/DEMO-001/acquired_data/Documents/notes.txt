@@ -1,3 +1,0 @@
-This is a sample document for testing the logical acquisition pipeline.
-It contains some text to represent a user's document.
-Forensic suite should preserve this file, its content, and its metadata.
