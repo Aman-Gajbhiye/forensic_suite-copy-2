@@ -447,12 +447,22 @@ with st.sidebar:
     )
 
     if source_type == "📁 Standard Folder / Volume":
-        raw_source  = st.text_input("Source Path", value="sample_evidence/", autocomplete="off")
+        raw_source  = st.text_input(
+            "Source Path",
+            value="sample_evidence/",
+            help="Path on server to acquire. On Streamlit Cloud, use 'sample_evidence/'.",
+            autocomplete="off"
+        )
         # Sanitize drag-and-drop artifacts, quotes, leading backslashes, and expand ~
         source_path = os.path.expanduser(raw_source.strip().strip("'\"").lstrip("\\"))
         password    = None
     else:
-        raw_source  = st.text_input("Encrypted Container (.zip)", value="sample_evidence_encrypted.zip", autocomplete="off")
+        raw_source  = st.text_input(
+            "Encrypted Container (.zip)",
+            value="sample_evidence_encrypted.zip",
+            help="Encrypted container path. On Streamlit Cloud, use 'sample_evidence_encrypted.zip'.",
+            autocomplete="off"
+        )
         source_path = os.path.expanduser(raw_source.strip().strip("'\"").lstrip("\\"))
         password    = st.text_input(
             "Decryption Password",
@@ -691,11 +701,14 @@ with tab_acquire:
 
     if run_pipeline:
         if not os.path.exists(source_path):
+            cloud_hint = ""
+            if mock_mode or source_path.startswith(("/Users", "/home", "C:\\", "c:\\")):
+                cloud_hint = f"<br><br>💡 <strong>Cloud Hosted Tip:</strong> Streamlit Cloud runs on a cloud server and cannot access your local Mac folder (<code>{source_path}</code>).<br>To test the live pipeline, set <strong>Source Path</strong> in the sidebar to <code>sample_evidence/</code> (or switch to <code>sample_evidence_encrypted.zip</code>)."
             st.markdown(f"""<div class="alert-box alert-red">
 <div class="alert-icon">❌</div>
 <div>
 <div class="alert-title">Source Path Not Found</div>
-<div class="alert-body"><code>{source_path}</code> does not exist on disk.</div>
+<div class="alert-body"><code>{source_path}</code> does not exist on the server.{cloud_hint}</div>
 </div>
 </div>""", unsafe_allow_html=True)
         else:
